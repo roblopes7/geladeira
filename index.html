@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#15394e" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Minha Geladeira</title>
+<style>
+  :root{
+    --ink:#0E2230; --steel:#15394e; --mist:#e9f1f4; --frost:#cfe6e3;
+    --paper:#f7fafb; --line:#d4e0e4; --mint:#2f9e8f; --amber:#e09419;
+    --rust:#d24d3a; --muted:#6f8794;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;background:var(--paper);min-height:100%;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);
+    padding-top:env(safe-area-inset-top);
+  }
+  #app{max-width:480px;margin:0 auto;padding:22px 18px 64px;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .card{animation:rise .25s ease both}
+  @media (prefers-reduced-motion:reduce){.card{animation:none}}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  button{font-family:inherit;}
+
+  .kicker{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--mint);font-weight:700;}
+  h1{font-size:30px;margin:4px 0 6px;font-weight:800;letter-spacing:-.5px;}
+  .sub{margin:0;color:var(--muted);font-size:14px;line-height:1.4;}
+  .topBtns{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap;}
+  .recipeBtn{flex:1;min-width:160px;padding:13px;border:none;background:var(--mint);color:#fff;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px -10px rgba(47,158,143,.9);}
+  .notifBtn{padding:13px 16px;border:1px solid var(--line);background:#fff;color:var(--steel);border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;}
+  .notifBtn.on{background:var(--mist);border-color:var(--mint);color:var(--mint);}
+
+  .addBtn{width:100%;padding:15px;border:1.5px dashed var(--mint);background:var(--mist);color:var(--steel);border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:18px;}
+  .form{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 8px 24px -16px rgba(14,34,48,.4);margin-top:18px;}
+  .inp{width:100%;padding:13px 14px;font-size:16px;border:1px solid var(--line);border-radius:11px;margin-bottom:12px;color:var(--ink);background:var(--paper);}
+  .catRow{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;font-size:13px;border:1px solid var(--line);background:var(--paper);color:var(--steel);border-radius:999px;cursor:pointer;font-weight:600;}
+  .chip.on{background:var(--steel);color:#fff;border-color:var(--steel);}
+  .dateLabel{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--muted);font-weight:600;margin-bottom:16px;}
+  .dateInp{padding:10px 12px;font-size:15px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--paper);}
+  .formActions{display:flex;gap:10px;}
+  .ghost{flex:1;padding:13px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:11px;font-size:15px;font-weight:600;cursor:pointer;}
+  .save{flex:2;padding:13px;border:none;background:var(--steel);color:#fff;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;}
+
+  .section{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:700;margin:26px 0 11px;}
+  .list{display:flex;flex-direction:column;gap:10px;}
+  .item{display:flex;align-items:stretch;gap:13px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px;}
+  .rail{width:6px;border-radius:999px;position:relative;overflow:hidden;display:flex;align-items:flex-end;background:var(--line);}
+  .railFill{width:100%;border-radius:999px;transition:height .3s;}
+  .itemTop{display:flex;align-items:center;gap:8px;}
+  .emoji{font-size:18px;}
+  .itemName{font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .itemMeta{display:flex;align-items:center;gap:9px;margin-top:5px;}
+  .badge{font-size:12px;font-weight:700;border:1.5px solid;border-radius:999px;padding:2px 9px;}
+  .cat{font-size:12.5px;color:var(--muted);}
+  .done{align-self:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--frost);background:var(--mist);color:var(--mint);font-size:17px;font-weight:800;cursor:pointer;flex-shrink:0;}
+  .empty{text-align:center;color:var(--muted);font-size:15px;line-height:1.6;padding:44px 20px;}
+  .foot{margin-top:34px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.5;}
+
+  /* modal */
+  .modalWrap{position:fixed;inset:0;background:rgba(14,34,48,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;}
+  .modal{background:var(--paper);width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(30px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px -12px rgba(14,34,48,.5);}
+  .modalHead{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .modalTitle{font-size:21px;font-weight:800;margin:0;line-height:1.2;}
+  .close{width:34px;height:34px;flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:15px;color:var(--muted);cursor:pointer;}
+  .modalSub{color:var(--muted);font-size:14px;line-height:1.45;margin:10px 0 16px;}
+  .sortRow{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .sortLabel{font-size:13px;color:var(--muted);font-weight:600;}
+  .segWrap{display:flex;background:var(--mist);border-radius:10px;padding:3px;gap:3px;}
+  .seg{padding:7px 16px;border:none;background:transparent;color:var(--muted);border-radius:8px;font-size:13.5px;font-weight:700;cursor:pointer;}
+  .seg.on{background:#fff;color:var(--steel);box-shadow:0 1px 4px rgba(14,34,48,.12);}
+  .pickList{display:flex;flex-direction:column;gap:7px;margin-bottom:16px;}
+  .pickItem{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:1px solid var(--line);background:#fff;border-radius:11px;cursor:pointer;text-align:left;}
+  .pickItem.on{border-color:var(--mint);background:var(--mist);}
+  .checkbox{width:22px;height:22px;flex-shrink:0;border-radius:7px;border:1.5px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+  .checkbox.on{background:var(--mint);border-color:var(--mint);}
+  .pickName{flex:1;font-size:15.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pickDays{font-size:12.5px;font-weight:700;flex-shrink:0;}
+  .modalActions{display:flex;align-items:center;gap:12px;margin-top:18px;}
+  .chosenCount{font-size:13.5px;color:var(--muted);font-weight:600;flex:1;}
+  .generate{padding:13px 22px;border:none;background:var(--steel);color:#fff;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;}
+  .generate:disabled{background:var(--line);color:var(--muted);cursor:not-allowed;}
+  .loading{text-align:center;padding:44px 20px;color:var(--muted);font-size:14.5px;}
+  .spinner{width:34px;height:34px;margin:0 auto 16px;border:3px solid var(--frost);border-top-color:var(--mint);border-radius:50%;animation:spin 1s linear infinite;}
+  .errorBox{text-align:center;padding:30px 20px;color:var(--rust);font-size:14.5px;line-height:1.5;}
+  .retry{display:block;margin:14px auto 0;padding:10px 20px;border:none;background:var(--steel);color:#fff;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;}
+  .recipeMeta{display:flex;gap:18px;font-size:14px;color:var(--steel);font-weight:600;margin:4px 0 18px;}
+  .recipeH{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mint);font-weight:700;margin:18px 0 9px;}
+  .recipe ul,.recipe ol{margin:0;padding-left:20px;}
+  .recipe li{font-size:15px;line-height:1.7;}
+  .recipe ol li{line-height:1.65;margin-bottom:8px;padding-left:4px;}
+  .tip{margin-top:18px;padding:13px 15px;background:var(--mist);border-radius:11px;font-size:14px;color:var(--steel);line-height:1.5;border-left:3px solid var(--mint);}
+
+  .keyNote{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 12px;}
+  .keyNote a{color:var(--mint);}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const C_CATS=[
+  {id:"produce",label:"Hortifrúti",days:5,emoji:"🥬"},
+  {id:"dairy",label:"Laticínios",days:10,emoji:"🧀"},
+  {id:"meat",label:"Carnes",days:3,emoji:"🥩"},
+  {id:"leftovers",label:"Sobras",days:3,emoji:"🍲"},
+  {id:"pantry",label:"Despensa",days:60,emoji:"🥫"},
+  {id:"other",label:"Outros",days:7,emoji:"🧺"},
+];
+const LS_ITEMS="fridge.items.v1";
+const LS_KEY="fridge.apikey.v1";
+const LS_NOTIF="fridge.notif.v1";
+
+const $=(id)=>document.getElementById(id);
+const todayISO=()=>{const d=new Date();d.setHours(0,0,0,0);return d.toISOString().slice(0,10);};
+const addDaysISO=(n)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+const daysUntil=(iso)=>{const t=new Date(iso+"T00:00:00");const n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/86400000);};
+function statusOf(d){
+  if(d<0)return{color:"var(--rust)",label:"Vencido"};
+  if(d===0)return{color:"var(--rust)",label:"Vence hoje"};
+  if(d<=2)return{color:"var(--amber)",label:d+" "+(d===1?"dia":"dias")};
+  if(d<=5)return{color:"var(--amber)",label:d+" dias"};
+  return{color:"var(--mint)",label:d+" dias"};
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));}
+
+let items=[];
+try{items=JSON.parse(localStorage.getItem(LS_ITEMS)||"[]");}catch(e){items=[];}
+function persist(){localStorage.setItem(LS_ITEMS,JSON.stringify(items));}
+
+// ---- state ----
+let ui={adding:false,name:"",cat:"produce",date:addDaysISO(5)};
+
+function render(){
+  const sorted=[...items].sort((a,b)=>daysUntil(a.date)-daysUntil(b.date));
+  const urgent=sorted.filter(x=>daysUntil(x.date)<=2);
+  const rest=sorted.filter(x=>daysUntil(x.date)>2);
+  const notifOn=localStorage.getItem(LS_NOTIF)==="1";
+
+  const app=$("app");
+  app.innerHTML=`
+    <header>
+      <div class="kicker">na geladeira</div>
+      <h1>Minha Geladeira</h1>
+      <p class="sub">${items.length===0?"Comece adicionando o que você acabou de comprar.":
+        items.length+" "+(items.length===1?"item guardado":"itens guardados")+" · "+urgent.length+" pra consumir logo"}</p>
+      <div class="topBtns">
+        ${items.length>0?`<button class="recipeBtn" id="openRecipe">🍳 Criar receita com o que tenho</button>`:""}
+        <button class="notifBtn ${notifOn?"on":""}" id="notifBtn">${notifOn?"🔔 Alertas on":"🔕 Ativar alertas"}</button>
+      </div>
+    </header>
+
+    ${ui.adding?formHTML():`<button class="addBtn" id="openAdd">+ Adicionar alimento</button>`}
+
+    ${urgent.length?`<section><h2 class="section">Consuma primeiro</h2><div class="list">${urgent.map(itemHTML).join("")}</div></section>`:""}
+    ${rest.length?`<section><h2 class="section">Tranquilo por enquanto</h2><div class="list">${rest.map(itemHTML).join("")}</div></section>`:""}
+    ${items.length===0?`<div class="empty"><div style="font-size:34px;margin-bottom:8px">🧊</div>Sua geladeira está vazia aqui.<br>Cada item que você guardar vira um lembrete colorido.</div>`:""}
+
+    <footer class="foot">Vermelho vence agora · laranja é pra esta semana · verde pode esperar.</footer>
+  `;
+  wire();
+}
+
+function formHTML(){
+  return `<div class="form card">
+    <input class="inp" id="nameInp" placeholder="O que é? (ex: Iogurte natural)" value="${escapeHtml(ui.name)}" />
+    <div class="catRow">
+      ${C_CATS.map(c=>`<button class="chip ${ui.cat===c.id?"on":""}" data-cat="${c.id}"><span style="font-size:15px">${c.emoji}</span> ${c.label}</button>`).join("")}
+    </div>
+    <label class="dateLabel">Vence em
+      <input type="date" class="dateInp" id="dateInp" value="${ui.date}" min="${todayISO()}" />
+    </label>
+    <div class="formActions">
+      <button class="ghost" id="cancelAdd">Cancelar</button>
+      <button class="save" id="saveAdd">Guardar</button>
+    </div>
+  </div>`;
+}
+
+function itemHTML(it){
+  const d=daysUntil(it.date),st=statusOf(d);
+  const c=C_CATS.find(x=>x.id===it.cat)||C_CATS[C_CATS.length-1];
+  const fill=Math.max(.08,Math.min(1,(d+2)/16));
+  return `<div class="item card">
+    <div class="rail"><div class="railFill" style="height:${fill*100}%;background:${st.color}"></div></div>
+    <div style="flex:1;min-width:0">
+      <div class="itemTop"><span class="emoji">${c.emoji}</span><span class="itemName">${escapeHtml(it.name)}</span></div>
+      <div class="itemMeta"><span class="badge" style="color:${st.color};border-color:${st.color}">${st.label}</span><span class="cat">${c.label}</span></div>
+    </div>
+    <button class="done" data-done="${it.id}" title="Consumido">✓</button>
+  </div>`;
+}
+
+function wire(){
+  const oa=$("openAdd");if(oa)oa.onclick=()=>{ui.adding=true;render();};
+  const or=$("openRecipe");if(or)or.onclick=openRecipe;
+  const nb=$("notifBtn");if(nb)nb.onclick=toggleNotif;
+  const ca=$("cancelAdd");if(ca)ca.onclick=()=>{ui.adding=false;ui.name="";render();};
+  const sa=$("saveAdd");if(sa)sa.onclick=saveItem;
+  const ni=$("nameInp");if(ni){ni.oninput=e=>ui.name=e.target.value;ni.onkeydown=e=>{if(e.key==="Enter")saveItem();};ni.focus();}
+  const di=$("dateInp");if(di)di.onchange=e=>ui.date=e.target.value;
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{
+    ui.cat=b.dataset.cat;const c=C_CATS.find(x=>x.id===ui.cat);if(c)ui.date=addDaysISO(c.days);render();
+  });
+  document.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>{
+    items=items.filter(x=>x.id!==b.dataset.done);persist();render();
+  });
+}
+
+function saveItem(){
+  const n=ui.name.trim();if(!n)return;
+  items.push({id:Date.now()+""+Math.random().toString(36).slice(2,6),name:n,cat:ui.cat,date:ui.date,added:todayISO()});
+  persist();ui.name="";ui.adding=false;render();scheduleChecks();
+}
+
+// ---- notifications ----
+async function toggleNotif(){
+  if(!("Notification"in window)){alert("Seu navegador não suporta notificações. Instale o app na tela inicial para usar este recurso.");return;}
+  if(localStorage.getItem(LS_NOTIF)==="1"){localStorage.setItem(LS_NOTIF,"0");render();return;}
+  const perm=await Notification.requestPermission();
+  if(perm==="granted"){localStorage.setItem(LS_NOTIF,"1");scheduleChecks();new Notification("Alertas ligados ✅",{body:"Vou te avisar quando algo estiver perto de vencer."});}
+  else{alert("Permissão negada. Você pode liberar nas configurações do navegador.");}
+  render();
+}
+// checks each time the app opens; notifies for items expiring within 2 days
+function scheduleChecks(){
+  if(localStorage.getItem(LS_NOTIF)!=="1"||Notification.permission!=="granted")return;
+  const soon=items.filter(x=>{const d=daysUntil(x.date);return d>=0&&d<=2;});
+  if(soon.length===0)return;
+  const lastKey="fridge.lastNotif";const today=todayISO();
+  if(localStorage.getItem(lastKey)===today)return; // once a day
+  localStorage.setItem(lastKey,today);
+  const names=soon.map(x=>x.name).join(", ");
+  new Notification("Hora de usar 🍽",{body:names+" — "+(soon.length===1?"está":"estão")+" vencendo. Que tal uma receita?",icon:"icon-192.png"});
+}
+
+// ---- recipe modal ----
+let rstate=null;
+function openRecipe(){
+  const sorted=[...items].sort((a,b)=>daysUntil(a.date)-daysUntil(b.date));
+  const sel={};sorted.forEach(it=>{if(daysUntil(it.date)<=5)sel[it.id]=true;});
+  rstate={sortBy:"expiry",selected:sel,loading:false,recipe:null,error:null};
+  renderRecipe();
+}
+function closeRecipe(){const w=$("modalWrap");if(w)w.remove();rstate=null;}
+
+function renderRecipe(){
+  let w=$("modalWrap");
+  if(!w){w=document.createElement("div");w.id="modalWrap";w.className="modalWrap";document.body.appendChild(w);}
+  const view=[...items];
+  if(rstate.sortBy==="name")view.sort((a,b)=>a.name.localeCompare(b.name,"pt"));
+  else view.sort((a,b)=>daysUntil(a.date)-daysUntil(b.date));
+  const chosen=items.filter(it=>rstate.selected[it.id]);
+  const hasKey=!!localStorage.getItem(LS_KEY);
+
+  let inner="";
+  if(rstate.recipe){
+    const r=rstate.recipe;
+    inner=`
+      <div class="modalHead"><h2 class="modalTitle">${escapeHtml(r.titulo)}</h2><button class="close" id="rClose">✕</button></div>
+      <div class="recipe">
+        <div class="recipeMeta"><span>⏱ ${escapeHtml(r.tempo||"")}</span><span>🍽 ${escapeHtml(r.porcoes||"")}</span></div>
+        <h3 class="recipeH">Ingredientes</h3>
+        <ul>${(r.ingredientes||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>
+        <h3 class="recipeH">Modo de preparo</h3>
+        <ol>${(r.passos||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ol>
+        ${r.dica?`<div class="tip"><strong>Dica:</strong> ${escapeHtml(r.dica)}</div>`:""}
+        <div class="modalActions"><button class="ghost" id="rBack">← Mudar seleção</button><button class="generate" id="rAgain">Outra receita</button></div>
+      </div>`;
+  }else if(rstate.loading){
+    inner=`<div class="modalHead"><h2 class="modalTitle">Cozinhando…</h2><button class="close" id="rClose">✕</button></div>
+      <div class="loading"><div class="spinner"></div>Montando uma receita com seus ingredientes…</div>`;
+  }else{
+    inner=`
+      <div class="modalHead"><h2 class="modalTitle">O que vamos cozinhar?</h2><button class="close" id="rClose">✕</button></div>
+      ${!hasKey?keyFormHTML():""}
+      <p class="modalSub">Marque o que quer usar. Já deixei selecionado o que vence logo — esses serão o foco da receita.</p>
+      <div class="sortRow"><span class="sortLabel">Ordenar por</span>
+        <div class="segWrap">
+          <button class="seg ${rstate.sortBy==="expiry"?"on":""}" data-sort="expiry">Validade</button>
+          <button class="seg ${rstate.sortBy==="name"?"on":""}" data-sort="name">Nome</button>
+        </div>
+      </div>
+      <div class="pickList">
+        ${view.map(it=>{
+          const d=daysUntil(it.date),st=statusOf(d),on=!!rstate.selected[it.id];
+          const c=C_CATS.find(x=>x.id===it.cat)||C_CATS[C_CATS.length-1];
+          return `<button class="pickItem ${on?"on":""}" data-pick="${it.id}">
+            <span class="checkbox ${on?"on":""}">${on?"✓":""}</span>
+            <span class="emoji">${c.emoji}</span>
+            <span class="pickName">${escapeHtml(it.name)}</span>
+            <span class="pickDays" style="color:${st.color}">${st.label}</span>
+          </button>`;
+        }).join("")}
+      </div>
+      ${rstate.error?`<div class="errorBox">${escapeHtml(rstate.error)}</div>`:""}
+      <div class="modalActions">
+        <span class="chosenCount">${chosen.length} selecionado${chosen.length===1?"":"s"}</span>
+        <button class="generate" id="rGen" ${chosen.length===0||!hasKey?"disabled":""}>Gerar receita</button>
+      </div>`;
+  }
+  w.innerHTML=`<div class="modal card">${inner}</div>`;
+  wireRecipe();
+}
+
+function keyFormHTML(){
+  return `<p class="keyNote">Para gerar receitas, cole sua chave da API Anthropic (começa com <code>sk-ant-</code>). Ela fica salva só neste aparelho. Pegue a sua em <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>.</p>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <input class="inp" id="keyInp" style="margin-bottom:0" placeholder="sk-ant-..." />
+      <button class="save" id="keySave" style="flex:0 0 auto;padding:13px 18px">Salvar</button>
+    </div>`;
+}
+
+function wireRecipe(){
+  const cl=$("rClose");if(cl)cl.onclick=closeRecipe;
+  const w=$("modalWrap");if(w)w.onclick=e=>{if(e.target===w)closeRecipe();};
+  document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{rstate.sortBy=b.dataset.sort;renderRecipe();});
+  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const id=b.dataset.pick;rstate.selected[id]=!rstate.selected[id];renderRecipe();});
+  const gen=$("rGen");if(gen)gen.onclick=generateRecipe;
+  const again=$("rAgain");if(again)again.onclick=generateRecipe;
+  const back=$("rBack");if(back)back.onclick=()=>{rstate.recipe=null;renderRecipe();};
+  const ks=$("keySave");if(ks)ks.onclick=()=>{
+    const v=$("keyInp").value.trim();
+    if(!v.startsWith("sk-ant-")){alert("A chave deve começar com sk-ant-");return;}
+    localStorage.setItem(LS_KEY,v);renderRecipe();
+  };
+}
+
+async function generateRecipe(){
+  const key=localStorage.getItem(LS_KEY);
+  if(!key){rstate.error="Cole sua chave da API primeiro.";renderRecipe();return;}
+  const chosen=items.filter(it=>rstate.selected[it.id]);
+  if(chosen.length===0)return;
+  rstate.loading=true;rstate.error=null;rstate.recipe=null;renderRecipe();
+  const list=chosen.map(it=>`${it.name} (vence em ${daysUntil(it.date)} dia(s))`).join(", ");
+  const prompt="Você é um chef prático e econômico. Crie UMA receita em português do Brasil que use PRINCIPALMENTE estes ingredientes, priorizando os que vencem antes: "+list+". Pode incluir itens básicos comuns de despensa (sal, óleo, alho, cebola, ovos, arroz, farinha, temperos), mas o foco devem ser os ingredientes listados. Responda SOMENTE com um objeto JSON válido, sem markdown, neste formato exato: {\"titulo\": string, \"tempo\": string, \"porcoes\": string, \"ingredientes\": [string], \"passos\": [string], \"dica\": string}. Mantenha a receita realista, simples e saborosa.";
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+    });
+    if(!res.ok){
+      if(res.status===401){throw new Error("Chave inválida. Verifique e salve novamente.");}
+      throw new Error("Erro "+res.status+". Tente de novo em alguns segundos.");
+    }
+    const data=await res.json();
+    const text=data.content.filter(b=>b.type==="text").map(b=>b.text).join("").replace(/```json|```/g,"").trim();
+    rstate.recipe=JSON.parse(text);
+  }catch(e){
+    rstate.error=e.message||"Não consegui criar a receita agora.";
+  }finally{
+    rstate.loading=false;renderRecipe();
+  }
+}
+// allow re-entering the key if it was wrong: clear on invalid
+function resetKey(){localStorage.removeItem(LS_KEY);}
+
+render();
+scheduleChecks();
+if("serviceWorker"in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+</script>
+</body>
+</html>

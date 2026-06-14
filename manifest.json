@@ -1,0 +1,14 @@
+{
+  "name": "Minha Geladeira",
+  "short_name": "Geladeira",
+  "description": "Controle de validade dos alimentos com alertas e receitas.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f7fafb",
+  "theme_color": "#15394e",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
